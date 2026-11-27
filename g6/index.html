@@ -1483,7 +1483,7 @@ window.bkClear=function(){K.forEach(function(k){document.cookie='bk_'+k+'=;max-a
                 .replace(/ى/g, 'ي')
                 .replace(/ة/g, 'ه')
                 .replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
-                .replace(/[،,.؟?!«»"'()\[\]:؛;\-_]/g, ' ')
+                .replace(/[،,.؟?!«»"'()\[\]:؛;\-_–—]/g, ' ')
                 .replace(/\s+/g, ' ')
                 .trim()
                 .toLowerCase();
@@ -1553,8 +1553,42 @@ window.bkClear=function(){K.forEach(function(k){document.cookie='bk_'+k+'=;max-a
             });
         }
 
+        function editDist(a, b) {
+            const m = a.length, n = b.length;
+            if (Math.abs(m - n) > 2) return 9;
+            let prev = Array.from({length: n + 1}, (_, j) => j);
+            for (let i = 1; i <= m; i++) {
+                const cur = [i];
+                for (let j = 1; j <= n; j++) {
+                    cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+                    if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) cur[j] = Math.min(cur[j], prev[j - 2] + 1);
+                }
+                prev = cur;
+            }
+            return prev[n];
+        }
+        // forgiving word match: same word, or a small spelling slip in a word of 4+ letters (never digits)
+        function fuzzyWord(a, b) {
+            if (sameWord(a, b)) return true;
+            if (/[0-9]/.test(a + b)) return false;
+            // colloquial present-tense prefix (بتخزن = تخزن)
+            if (a.length > 4 && a[0] === 'ب' && fuzzyCore(a.slice(1), b)) return true;
+            if (b.length > 4 && b[0] === 'ب' && fuzzyCore(b.slice(1), a)) return true;
+            return fuzzyCore(a, b);
+        }
+        const LOOK = {'ذ':'ز','ظ':'ض','ص':'س','ث':'س','ط':'ت'};
+        function canon(w) { return w.replace(/[ذظصثط]/g, c => LOOK[c]); }
+        function fuzzyCore(a, b) {
+            a = canon(a); b = canon(b);
+            if (a === b) return true;
+            if (Math.min(a.length, b.length) < 3 || Math.max(a.length, b.length) < 4) return false;
+            if (a[0] !== b[0] && Math.min(a.length, b.length) < 5) return false;
+            const lim = Math.max(a.length, b.length) >= 8 ? 2 : 1;
+            return editDist(a, b) <= lim;
+        }
         function isAnswerCorrect(userText, q) {
-            const user = wordsOf(userText);
+            userText = String(userText || '').replace(/(لحد|لحدي|حتى|حتي|زي|زى|كل|بعد|قبل|عشان|علشان)\s+ما(?=\s|$)/g, '$1');   // colloquial "until/as" is not a negation
+            const user = wordsOf(userText).filter(w => w !== 'و');
             if (!user.length) return false;
             if (hasBothOpposites(userText, q.answer)) return false;   // e.g. "قلت وزادت"
             const userNorm = user.join(' ');
@@ -1563,7 +1597,28 @@ window.bkClear=function(){K.forEach(function(k){document.cookie='bk_'+k+'=;max-a
                 if (!vw.length) continue;
                 if (hasNegatorOutside(userText, variant)) continue;   // "غير منتظم" is not "منتظم"
                 if (vw.join(' ') === userNorm) return true;
-                // conservative: only an exact match (after spelling normalization) with an accepted variant
+                const n = vw.length;
+                const listy = /[–—]/.test(variant) || /\s-\s/.test(variant);   // blanks in order: keep the order
+                const need = (listy || n <= 3) ? n : Math.ceil(n * 0.65);
+                if (user.length > n * 3 + 3) continue;                // answer buried in a long ramble
+                let matched = 0, usedUser = 0;
+                if (listy) {
+                    let pos = 0;
+                    for (const w of vw) {
+                        let k = pos;
+                        while (k < user.length && !fuzzyWord(user[k], w)) k++;
+                        if (k < user.length) { matched++; pos = k + 1; usedUser++; }
+                    }
+                } else {
+                    const taken = new Set();
+                    for (const w of vw) {
+                        const k = user.findIndex((u, idx) => !taken.has(idx) && fuzzyWord(u, w));
+                        if (k >= 0) { taken.add(k); matched++; }
+                    }
+                    usedUser = taken.size;
+                }
+                const extra = user.length - usedUser;
+                if (matched >= need && extra <= (n >= 4 && !listy ? Math.floor(n / 2) : 0)) return true;
             }
             return false;
         }
