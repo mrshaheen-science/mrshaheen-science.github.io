@@ -771,7 +771,7 @@ window.bkClear=function(){K.forEach(function(k){document.cookie='bk_'+k+'=;max-a
                 if (vw.join(' ') === userNorm) return true;
                 const n = vw.length;
                 const listy = /[–—]/.test(variant) || /\s-\s/.test(variant);   // blanks in order: keep the order
-                const need = listy ? (n >= 4 ? n - 1 : n) : (n <= 3 ? n : Math.ceil(n * 0.65));
+                const need = (n === 1 ? 1 : Math.min(2, n));   // Nov 30 rule: an answer similar to the written one, or containing its key words (any 2 content words, 1 for one-word answers), counts correct. Order rules, negation and opposite guards still apply
                 if (user.length > n * 3 + 3) continue;                // answer buried in a long ramble
                 let matched = 0, usedUser = 0;
                 if (false) {
@@ -791,7 +791,7 @@ window.bkClear=function(){K.forEach(function(k){document.cookie='bk_'+k+'=;max-a
                     usedUser = taken.size;
                 }
                 const extra = user.length - usedUser;
-                if (matched >= need && extra <= (n >= 4 && !listy ? Math.floor(n / 2) : (n >= 4 ? 1 : (n <= 2 && !listy ? 1 : 0)))) return true;
+                if (matched >= need && extra <= (listy ? (n >= 4 ? 1 : 0) : Math.max(2, Math.floor(n / 2)))) return true;   // Nov 30 rule: allow a couple of extra words alongside the key words
             }
             return false;
         }
