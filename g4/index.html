@@ -668,6 +668,12 @@ window.bkClear=function(){K.forEach(function(k){document.cookie='bk_'+k+'=;max-a
         const EXTRA_ANSWERS = {};
 
         // Build acceptable variants: full answer, each alternative inside/outside brackets, "أو" splits, extras
+        // Answers where the blanks must stay in this order (reversed = scientifically wrong)
+        const ORDER_RULES = {
+            'ثاني أكسيد الكربون – الأكسجين':'full','البناء الضوئي – الأكسجين':'full','الثغور – النتح':'full',
+            'الجذور – الأوراق':'full','الجذور – الساق – الأوراق':'full','النباتات – ثاني أكسيد الكربون':'full',
+            'الأكسجين – الإنسان – الحيوانات':'first','الآكل: الثعلب، والمأكول: الأرنب':'full'
+        };
         function answerVariants(q) {
             const v = new Set();
             const raw = q.answer;
@@ -675,6 +681,12 @@ window.bkClear=function(){K.forEach(function(k){document.cookie='bk_'+k+'=;max-a
             v.add(raw.replace(/\(.*?\)/g, ' '));                 // without the bracket part
             (raw.match(/\((.*?)\)/g) || []).forEach(m => v.add(m.replace(/[()]/g, '').replace(/^\s*أو\s+/, '')));
             raw.split(/\s+أو\s+|\s*\/\s*/).forEach(p => v.add(p.replace(/[()]/g, '')));
+            // Answers with role labels ("الآكل: الثعلب، والمأكول: الأرنب"): also accept the bare content without labels
+            const noLabels = raw.replace(/(?:^|[،,؛])\s*[^:،,؛]{1,40}:/g, m => /^[،,؛]/.test(m) ? m[0] : ' ');
+            if (normalizeArabic(noLabels) !== normalizeArabic(raw)) {
+                v.add(noLabels);
+                v.add(noLabels.replace(/\(.*?\)/g, ' '));
+            }
             (q.alts || []).forEach(x => v.add(x));
             (EXTRA_ANSWERS[raw] || []).forEach(x => v.add(x));
             return [...v].map(x => x.trim()).filter(Boolean);
@@ -737,6 +749,10 @@ window.bkClear=function(){K.forEach(function(k){document.cookie='bk_'+k+'=;max-a
         function fuzzyCore(a, b) {
             a = canon(a); b = canon(b);
             if (a === b) return true;
+            // short words (2-4 letters): one spelling slip is fine when the word starts or ends the same
+            if (Math.min(a.length, b.length) >= 2 && Math.max(a.length, b.length) <= 5
+                && (a[0] === b[0] || a[a.length-1] === b[b.length-1]) && editDist(a, b) <= 1) return true;
+            if (a.length === 3 && b.length === 3 && a.replace(/[جخ]/g,'ح') === b.replace(/[جخ]/g,'ح')) return true;   // النتح/النتج
             if (Math.min(a.length, b.length) < 3 || Math.max(a.length, b.length) < 4) return false;
             if (a[0] !== b[0] && Math.min(a.length, b.length) < 5) return false;
             const lim = Math.max(a.length, b.length) >= 8 ? 2 : 1;
@@ -755,26 +771,27 @@ window.bkClear=function(){K.forEach(function(k){document.cookie='bk_'+k+'=;max-a
                 if (vw.join(' ') === userNorm) return true;
                 const n = vw.length;
                 const listy = /[–—]/.test(variant) || /\s-\s/.test(variant);   // blanks in order: keep the order
-                const need = (listy || n <= 3) ? n : Math.ceil(n * 0.65);
+                const need = listy ? (n >= 4 ? n - 1 : n) : (n <= 3 ? n : Math.ceil(n * 0.65));
                 if (user.length > n * 3 + 3) continue;                // answer buried in a long ramble
                 let matched = 0, usedUser = 0;
-                if (listy) {
-                    let pos = 0;
-                    for (const w of vw) {
-                        let k = pos;
-                        while (k < user.length && !fuzzyWord(user[k], w)) k++;
-                        if (k < user.length) { matched++; pos = k + 1; usedUser++; }
-                    }
+                if (false) {
                 } else {
                     const taken = new Set();
+                    const posList = [];
                     for (const w of vw) {
                         const k = user.findIndex((u, idx) => !taken.has(idx) && fuzzyWord(u, w));
-                        if (k >= 0) { taken.add(k); matched++; }
+                        if (k >= 0) { taken.add(k); matched++; posList.push(k); } else posList.push(-1);
+                    }
+                    const _rule = ORDER_RULES[q.answer];
+                    if (_rule) {
+                        const chk = _rule === 'first' ? posList.slice(0, 1).concat([]) : posList;
+                        if (_rule === 'first') { if (posList[0] < 0 || posList.slice(1).some(p => p >= 0 && p < posList[0])) continue; }
+                        else { const ps = posList.filter(p => p >= 0); if (ps.some((p, i) => i > 0 && p < ps[i - 1])) continue; }
                     }
                     usedUser = taken.size;
                 }
                 const extra = user.length - usedUser;
-                if (matched >= need && extra <= (n >= 4 && !listy ? Math.floor(n / 2) : 0)) return true;
+                if (matched >= need && extra <= (n >= 4 && !listy ? Math.floor(n / 2) : (n >= 4 ? 1 : (n <= 2 && !listy ? 1 : 0)))) return true;
             }
             return false;
         }
