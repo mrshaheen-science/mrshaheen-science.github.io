@@ -150,7 +150,20 @@ window.bkClear=function(){K.forEach(function(k){document.cookie='bk_'+k+'=;max-a
         #gates-screen { overflow-y: auto; justify-content: flex-start; }
         #gates-screen h2 { margin-top: 1.5rem; }
     </style>
-<style>.lvsp{display:inline-block;width:20px;height:20px;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:lvspin .8s linear infinite;vertical-align:middle;margin-inline-end:8px}@keyframes lvspin{to{transform:rotate(360deg)}}</style><link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://accounts.google.com"></head>
+<style>.lvsp{display:inline-block;width:20px;height:20px;border:3px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:lvspin .8s linear infinite;vertical-align:middle;margin-inline-end:8px}@keyframes lvspin{to{transform:rotate(360deg)}}</style><link rel="preconnect" href="https://script.google.com"><link rel="preconnect" href="https://accounts.google.com"><script>
+(function(){
+  const RXV=()=>document.getElementById('rx-video'), RXB=()=>document.getElementById('rx-box');
+  window.__rxc={}; (function(){ const L=['correct_01_bravo_bladin','correct_02_allahu_akbar','correct_03_eh_elhalawa_di','correct_04_barakolo_abu_gabal','correct_05_zaghroota','wrong_01_ana_ala_akhri','wrong_02_shaqay_rah','wrong_03_yalahwy','wrong_04_astaghfirullah','wrong_05_gaybina_tehzeqona','wrong_06_ya_nahar_eswed','wrong_07_ya_fashel'].map(n=>'rx/'+n+'.mp4');
+    async function go(){ for(const u of L){ try{ const r=await fetch(u); if(!r.ok) continue; const b=await r.blob(); window.__rxc[u]=URL.createObjectURL(b); }catch(e){} } try{ for(const u of ['gift/gift_lion.mp4','gift/gift_eagle.mp4']){ await fetch(u); } }catch(e){} }
+    window.addEventListener('load',()=>setTimeout(go,800)); })();
+  window.RxClip=function(src){ this.src=src; this.onended=null; this._t=0; this.volume=1; };
+  RxClip.prototype.play=function(){ const me=this; RXV().onended=function(){ RXB().style.display='none'; if(me.onended) try{ me.onended(); }catch(e){} };
+    RXV().src=(window.__rxc&&window.__rxc[this.src])||this.src; RXV().currentTime=0; RXV().muted=false; RXB().style.display='block';
+    let p=RXV().play(); if(p&&p.catch) return p.catch(()=>{ RXV().muted=true; return RXV().play(); }); return Promise.resolve(); };
+  RxClip.prototype.pause=function(){ try{ RXV().pause(); }catch(e){} RXB().style.display='none'; };
+  Object.defineProperty(RxClip.prototype,'currentTime',{set:function(v){},get:function(){return 0;}});
+})();
+</script></head>
 <body class="w-screen flex flex-col items-center justify-center castle-bg text-white overflow-hidden">
 
     <button id="mute-btn" aria-label="كتم الصوت" title="كتم / تشغيل الصوت">🔊</button>
@@ -1859,6 +1872,8 @@ window.bkClear=function(){K.forEach(function(k){document.cookie='bk_'+k+'=;max-a
 
         // --- 2. State Variables ---
         let questions = [];
+        const _bags = {}, _last = {};
+        function nextFromBag(k, n) { let bag = _bags[k]; if (!bag || !bag.length) { bag = Array.from({length:n},(_,i)=>i); for (let i=n-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [bag[i],bag[j]]=[bag[j],bag[i]]; } if (n>1 && bag[bag.length-1]===_last[k]) { [bag[0],bag[bag.length-1]]=[bag[bag.length-1],bag[0]]; } _bags[k]=bag; } const c = bag.pop(); _last[k]=c; return c; }
         let currentQIndex = 0;
         let score = 0;
         let selectedFragments = [];
@@ -1881,21 +1896,21 @@ window.bkClear=function(){K.forEach(function(k){document.cookie='bk_'+k+'=;max-a
         // قم بتغيير أسماء الملفات هنا إلى روابط الأصوات الحقيقية التي سترسلها
         function newAudio(src) { const a = new Audio(src); a.preload = 'auto'; return a; }
         const correctSounds = [
-            newAudio('bravo.mp4'),
-            newAudio('الله اكبر 5.mp3'),
-            newAudio('ايه الحلاوه دي 5 (mp3cut.net).m4a'),
-            newAudio('باركو لأخوكو ابوجبل 5 (mp3cut.net).m4a'),
-            newAudio('زغرطي يا حجه 5 (mp3cut.net).m4a')
+            new RxClip('rx/correct_01_bravo_bladin.mp4'),
+            new RxClip('rx/correct_02_allahu_akbar.mp4'),
+            new RxClip('rx/correct_03_eh_elhalawa_di.mp4'),
+            new RxClip('rx/correct_04_barakolo_abu_gabal.mp4'),
+            new RxClip('rx/correct_05_zaghroota.mp4')
         ];
 
         const wrongSounds = [
-            newAudio('3انا على أخري  (mp3cut.net).m4a'),
-            newAudio('3صفر  (mp3cut.net).m4a'),
-            newAudio('yalahwy.mp4'),
-            newAudio('استغفر الله العظيم يارب 3 (mp3cut.net).m4a'),
-            newAudio('انتو جايبنا تهزقونا ولا اي 3 (mp3cut.net).m4a'),
-            newAudio('اي ده ينهار 3 (mp3cut.net).m4a'),
-            newAudio('يافاشل 3 (mp3cut.net).m4a')
+            new RxClip('rx/wrong_01_ana_ala_akhri.mp4'),
+            new RxClip('rx/wrong_02_shaqay_rah.mp4'),
+            new RxClip('rx/wrong_03_yalahwy.mp4'),
+            new RxClip('rx/wrong_04_astaghfirullah.mp4'),
+            new RxClip('rx/wrong_05_gaybina_tehzeqona.mp4'),
+            new RxClip('rx/wrong_06_ya_nahar_eswed.mp4'),
+            new RxClip('rx/wrong_07_ya_fashel.mp4')
         ];
 
         // --- Audio manager: one clip at a time (no overlap), original clips in full, mute option ---
@@ -1937,7 +1952,7 @@ window.bkClear=function(){K.forEach(function(k){document.cookie='bk_'+k+'=;max-a
         function playCorrectSound() {
             if (gameMode === "learn") return;
             markAnswered('correct');
-            const choice = correctCount % correctSounds.length;
+            const choice = nextFromBag('c', correctSounds.length);
             playClip(correctSounds[choice]);
             correctCount++;
         }
@@ -1945,7 +1960,7 @@ window.bkClear=function(){K.forEach(function(k){document.cookie='bk_'+k+'=;max-a
         function playWrongSound() {
             if (gameMode === "learn") return; // لا تعمل الأصوات في وضع الشرح
             markAnswered('wrong');
-            const choice = wrongCount % wrongSounds.length;
+            const choice = nextFromBag('w', wrongSounds.length);
             playClip(wrongSounds[choice]);
             wrongCount++;
         }
@@ -2949,6 +2964,7 @@ window.bkClear=function(){K.forEach(function(k){document.cookie='bk_'+k+'=;max-a
     const i=parseInt(r.id.slice(1))-1; const pass=r.pct>=PASS; const stars=r.pct>=90?3:(r.pct>=80?2:(pass?1:0));
     const p=load(); const last=i===LV.length-1;
     if(pass){ const old=p[r.id]||{}; p[r.id]={passed:true,stars:Math.max(old.stars||0,stars),best:Math.max(old.best||0,r.pct)}; save(p); }
+    let _gift=false,_pe=0,_bonus=5; try{ if(pass){ _pe=u5Paid(r.id,r.sc); if(_pe) u5AddPearls(_pe); } _gift=true; try{ const gk='u5_giftb_'+GRADE; const go=JSON.parse(localStorage.getItem(gk)||'{}'); if(!go[r.id]){ go[r.id]=1; localStorage.setItem(gk,JSON.stringify(go)); u5AddPearls(_bonus); } else _bonus=0; }catch(e){} }catch(e){}
     const o=document.createElement('div'); o.id='lvl-overlay'; const box=document.createElement('div'); box.className='lv-box';
     let h='';
     if(pass){
@@ -2956,15 +2972,17 @@ window.bkClear=function(){K.forEach(function(k){document.cookie='bk_'+k+'=;max-a
       h+='<div style="font-size:3.2rem">'+(last?'🏆':'🎉')+'</div><div style="font-size:1.7rem;font-weight:900;color:#c2410c">'+(last?'مبروك! خلصت القلعة كلها!':'عدّيت المستوى '+(i+1)+'!')+'</div>';
       h+='<div id="lv-stars" style="margin:10px 0;font-size:2.8rem">'; for(let s=1;s<=3;s++) h+='<span style="display:inline-block;opacity:0;animation:lvpop .6s forwards;animation-delay:'+(0.5+s*0.45)+'s;'+(s<=stars?'':'filter:grayscale(1) opacity(.4)')+'">⭐</span>'; h+='</div>';
       h+='<div style="font-weight:800;font-size:1.1rem">'+msg+'</div><div style="margin-top:6px;font-weight:700">إجاباتك الصح: '+r.sc+' من '+r.total+' ('+r.pct+'%)</div>';
+      h+='<div style="margin-top:8px;font-weight:900;color:#b45309">🦪 لؤلؤك: '+u5Pearls()+((_pe||(_gift&&_bonus))?' ('+(_pe?'+'+_pe+' للإجابات':'')+(_pe&&_gift&&_bonus?'، ':'')+((_gift&&_bonus)?'+'+_bonus+' هدية إنهاء المستوى 🎁':'')+')':'')+'</div>';
       h+='<div id="lv-act"></div>';
     } else {
-      h+='<div style="font-size:3.2rem">💪</div><div style="font-size:1.6rem;font-weight:900;color:#be123c">قربت جداً! جرّب تاني</div><div style="margin-top:8px;font-weight:700">إجاباتك الصح: '+r.sc+' من '+r.total+' ('+r.pct+'%)<br>محتاج '+PASS+'% عشان تعدّي المستوى. أنت قدها! 🌟</div>';
+      h+='<div style="font-size:3.2rem">💪</div><div style="font-size:1.6rem;font-weight:900;color:#be123c">قربت جداً! جرّب تاني</div><div style="margin-top:8px;font-weight:700">إجاباتك الصح: '+r.sc+' من '+r.total+' ('+r.pct+'%)<br>محتاج '+PASS+'% عشان تعدّي المستوى. أنت قدها! 🌟</div>'+(_bonus?'<div style="margin-top:8px;font-weight:900;color:#b45309">🦪 لؤلؤك: '+u5Pearls()+' (+'+_bonus+' هدية إنهاء المستوى 🎁)</div>':'');
       h+='<div id="lv-act"></div>';
     }
     box.innerHTML=h; o.appendChild(box); document.body.appendChild(o);
+    if(_gift) setTimeout(()=>{ try{ u5Gift(_bonus); }catch(e){} },900);
     const act=box.querySelector('#lv-act');
     function btn(t,bg,fn){ const b=document.createElement('button'); b.className='lv-btn'; b.style.background=bg; b.textContent=t; b.onclick=()=>{stopFx();fn();}; act.appendChild(b); return b; }
-    if(pass){ confetti(o,70); fireworks(o); try{ playClip(correctSounds[(stars+3)%correctSounds.length===0?3:(stars===3?4:3)]); }catch(e){}
+    if(pass){ confetti(o,70); fireworks(o); try{ playClip(correctSounds[nextFromBag('c',correctSounds.length)]); }catch(e){}
       setTimeout(()=>{ if(!last){ const b=btn('المستوى التالي ▶ '+CHARS[(i+1)%CHARS.length],'linear-gradient(135deg,#f97316,#dc2626)',()=>{ document.getElementById('game-screen').classList.add('hidden'); selectGateOrig('L'+(i+2)); }); b.style.animation='lvpop .5s'; }
         if(last && window.showCert){ const bc=btn('🎓 شهادتي','linear-gradient(135deg,#16a34a,#15803d)',()=>{ goHome(true); showCert(); }); bc.style.animation='lvpop .5s'; } const b2=btn('🗺️ خريطة المستويات','#7c3aed',()=>goHome(true)); b2.style.animation='lvpop .5s'; const b3=btn('🔄 أعيد المستوى','#0891b2',()=>{ document.getElementById('game-screen').classList.add('hidden'); selectGateOrig(r.id); }); }, 2800);
     } else { try{ stopCurrentClip(); }catch(e){} confetti(o,0);
@@ -3200,6 +3218,64 @@ window.bkClear=function(){K.forEach(function(k){document.cookie='bk_'+k+'=;max-a
   }
   function init(){ mk(); welcome(); }
   if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init); else init();
+})();
+</script>
+<style>
+#rx-box{position:fixed;left:10px;bottom:10px;width:min(40vw,210px);aspect-ratio:1/1;z-index:100050;border-radius:20px;overflow:hidden;border:3px solid #fbbf24;box-shadow:0 8px 24px rgba(0,0,0,.6);display:none;pointer-events:none;background:#000}
+#rx-box video{width:100%;height:100%;object-fit:cover;display:block}
+#gift-layer{position:fixed;inset:0;z-index:100200;pointer-events:none;overflow:hidden;opacity:0;transition:opacity .5s;background:radial-gradient(ellipse at center,rgba(40,25,90,.35),rgba(8,6,30,.6));-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+#gift-canvas{position:absolute;left:50%;transform:translateX(-50%);will-change:top}
+#gift-badge{position:absolute;left:50%;top:78%;transform:translate(-50%,0) scale(0);opacity:0;padding:12px 30px;border-radius:40px;background:linear-gradient(135deg,#fde047,#f59e0b);color:#4c1d95;font-weight:900;font-size:1.7rem;border:4px solid #fff;box-shadow:0 0 30px #fbbf24;white-space:nowrap;font-family:Cairo,sans-serif}
+</style>
+<video id="gift-video" playsinline webkit-playsinline preload="auto" style="position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none;z-index:-1"></video>
+<div id="rx-box"><video id="rx-video" playsinline webkit-playsinline preload="auto"></video></div>
+<script>
+(function(){
+  const ar=n=>String(n).replace(/\d/g,d=>'٠١٢٣٤٥٦٧٨٩'[d]);
+  window.u5Pearls=function(){ try{ return parseInt(localStorage.getItem('u5_pearls')||'0')||0; }catch(e){ return 0; } };
+  window.u5AddPearls=function(n){ try{ localStorage.setItem('u5_pearls',String(u5Pearls()+n)); }catch(e){} };
+  window.u5Paid=function(id,sc){ try{ const k='u5_paid_'+GRADE; const o=JSON.parse(localStorage.getItem(k)||'{}'); if(o[id]) return 0; o[id]=1; localStorage.setItem(k,JSON.stringify(o)); return sc; }catch(e){ return 0; } };
+  /* --- boy reaction videos: one shared player, random pick --- */
+  const rxBox=document.getElementById('rx-box'), rxv=document.getElementById('rx-video');
+  /* unlock audio+video on the first touch (iPhone needs a user gesture) */
+  let unlocked=false;
+  function unlock(){ if(unlocked) return; unlocked=true;
+    const gv=document.getElementById('gift-video'); gv.src='gift/gift_eagle.mp4'; rxv.src='rx/correct_01_bravo_bladin.mp4';
+    [gv,rxv].forEach(v=>{ try{ const m=v.muted; v.muted=true; const p=v.play(); if(p&&p.then) p.then(()=>{ v.pause(); v.muted=false; }).catch(()=>{ v.muted=false; }); else { v.pause(); v.muted=false; } }catch(e){} }); }
+  document.addEventListener('pointerdown',unlock,{once:false,passive:true}); document.addEventListener('touchstart',unlock,{passive:true});
+  /* --- level-end gift: transparent creature rises on a glass layer, with real sounds --- */
+  const CFG={lion:{src:'gift/gift_lion.mp4',T:7.0,S:.2,R:1.3,X:5.6,E:1.4,B:4.6},eagle:{src:'gift/gift_eagle.mp4',T:6.2,S:.2,R:1.3,X:4.6,E:1.4,B:3.8}};
+  let busy=false;
+  window.u5Gift=function(bonus,which){
+    if(busy) return; busy=true;
+    const kind=which||(Math.random()<.5?'lion':'eagle'), c=CFG[kind];
+    const v=document.getElementById('gift-video'); const layer=document.createElement('div'); layer.id='gift-layer';
+    const iw=window.innerWidth, ih=window.innerHeight; let H=Math.min(ih*.84, iw/.5625); if(H<200) H=200; const W=Math.round(H*.5625);
+    const cv=document.createElement('canvas'); cv.id='gift-canvas'; cv.width=432; cv.height=768; cv.style.width=W+'px'; cv.style.height=Math.round(H)+'px'; cv.style.top=ih+'px';
+    const badge=document.createElement('div'); badge.id='gift-badge'; badge.textContent=bonus?('+'+ar(bonus)+' لؤلؤات 🦪'):'🎁'; 
+    layer.appendChild(cv); layer.appendChild(badge); document.body.appendChild(layer);
+    requestAnimationFrame(()=>{ layer.style.opacity='1'; });
+    const cx=cv.getContext('2d'), off=document.createElement('canvas'); off.width=864; off.height=768; const ox=off.getContext('2d',{willReadFrequently:true});
+    const outImg=cx.createImageData(432,768);
+    let done=false, raf=0;
+    function finish(){ if(done) return; done=true; cancelAnimationFrame(raf); try{ v.pause(); }catch(e){} layer.style.opacity='0'; setTimeout(()=>{ layer.remove(); busy=false; },600); }
+    function frame(){
+      if(done) return; const t=v.currentTime||0;
+      try{ ox.drawImage(v,0,0,864,768); const s=ox.getImageData(0,0,864,768).data, o=outImg.data;
+        for(let y=0;y<768;y++){ let a=y*864*4, b=a+432*4, d=y*432*4; for(let x=0;x<432;x++){ o[d]=s[a]; o[d+1]=s[a+1]; o[d+2]=s[a+2]; o[d+3]=s[b]; a+=4; b+=4; d+=4; } }
+        cx.putImageData(outImg,0,0); }catch(e){}
+      const cT=(ih-H)/2; let top;
+      if(t<c.S) top=ih; else if(t<c.S+c.R){ const e=1-Math.pow(1-(t-c.S)/c.R,3); top=ih-(ih-cT)*e; } else if(t<c.X) top=cT; else top=cT-(H+cT)*Math.pow(Math.min(1,(t-c.X)/c.E),2);
+      cv.style.top=top+'px';
+      if(t>=c.B){ const k=Math.min(1,(t-c.B)/.35); const fade=t>c.T-.6?Math.max(0,(c.T-t)/.6):1; badge.style.opacity=String(fade); badge.style.transform='translate(-50%,'+(-Math.sin((t-c.B)*6)*14*Math.exp(-(t-c.B)))+'px) scale('+(k*(1+.15*Math.exp(-(t-c.B)*4)))+')'; }
+      if(v.ended||t>=c.T-.03){ finish(); return; }
+      raf=requestAnimationFrame(frame);
+    }
+    v.onended=finish; v.src=c.src; v.currentTime=0; v.muted=!!(typeof muted!=='undefined'&&muted); v.volume=1;
+    const go=()=>{ raf=requestAnimationFrame(frame); };
+    let p=v.play(); if(p&&p.then) p.then(go).catch(()=>{ v.muted=true; v.play().then(go).catch(finish); }); else go();
+    setTimeout(finish,(c.T+4)*1000);
+  };
 })();
 </script>
 </body>
